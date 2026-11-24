@@ -15,7 +15,7 @@ const BG_IMAGE =
 
 const DARK = "#241c19";
 const TEXT =
-  "We bring the right people together to challenge established thinking and drive transform in 2020";
+  "We bring the right people together to challenge established thinking and drive transform";
 
 const WHATSAPP_NUMBER = "919884483327";
 
