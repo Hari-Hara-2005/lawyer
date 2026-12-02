@@ -19,6 +19,7 @@ import OurStory from "./Components/Ourstory";
 import OurEthics from "./Components/Ourethics";
 import PropertyApprovals from "./Components/Propertyapprovals";
 import PropertyApprovalsView from "./Pages/PropertyapprovalsPage";
+import AdminProtectedRoute from "./Components/AdminProtectedRoute";
 
 function AOSInitializer() {
   const location = useLocation();
@@ -62,7 +63,14 @@ function App() {
         <Route path="/disclaimer" element={<Disclaimer />} />
         <Route path="/our-story" element={<OurStory />} />
         <Route path="/our-ethics" element={<OurEthics />} />
-        <Route path="/genattorneys/admin" element={<PropertyApprovals />} />
+        <Route
+          path="/genattorneys/admin"
+          element={
+            <AdminProtectedRoute>
+              <PropertyApprovals />
+            </AdminProtectedRoute>
+          }
+        />
         <Route path="/properties" element={<PropertyApprovalsView />} />
       </Routes>
     </BrowserRouter>

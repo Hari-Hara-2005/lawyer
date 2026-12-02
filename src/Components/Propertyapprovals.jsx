@@ -28,9 +28,11 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import LogoutIcon from "@mui/icons-material/Logout";
 import { ACCENT, ACCENT_HOVER } from "../Theme";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
+import { getAdminToken, useAdminAuth } from "../utils/adminAuth";
 
 const RULE = "1px solid #e4ded7";
 
@@ -41,6 +43,14 @@ const axiosClient = axios.create({
   baseURL: BASE_URL,
   headers: { "Content-Type": "application/json" },
   timeout: 15000,
+});
+
+axiosClient.interceptors.request.use((config) => {
+  const token = getAdminToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 function createCrudApi(resource, fieldMap, listKey, itemKey) {
@@ -605,6 +615,25 @@ const PropertyTableBlock = ({
    5. PAGE
    ============================================================ */
 const PropertyApprovals = () => {
+  const { adminUser, logout } = useAdminAuth();
+
+  useEffect(() => {
+    const interceptorId = axiosClient.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        const status = error?.response?.status;
+        if (status === 401 || status === 403) {
+          logout("Your session expired or lacks permission. Please sign in.");
+        }
+        return Promise.reject(error);
+      },
+    );
+
+    return () => {
+      axiosClient.interceptors.response.eject(interceptorId);
+    };
+  }, [logout]);
+
   return (
     <Box sx={{ bgcolor: "#fff", minHeight: "100vh" }}>
       {/* Header */}
@@ -615,17 +644,48 @@ const PropertyApprovals = () => {
           maxWidth={false}
           sx={{ maxWidth: 1280, px: { xs: 2.5, sm: 4 }, py: { xs: 5, md: 6 } }}
         >
-          <Typography
-            sx={{ color: ACCENT, fontSize: 14, fontWeight: 600, mb: 0.5 }}
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            justifyContent="space-between"
+            alignItems={{ xs: "flex-start", sm: "flex-end" }}
+            spacing={2}
           >
-            Admin
-          </Typography>
-          <Typography
-            component="h1"
-            sx={{ fontWeight: 800, fontSize: { xs: 26, md: 32 } }}
-          >
-            Property Register
-          </Typography>
+            <Box>
+              <Typography
+                sx={{ color: ACCENT, fontSize: 14, fontWeight: 600, mb: 0.5 }}
+              >
+                Admin{adminUser?.email ? ` • ${adminUser.email}` : ""}
+              </Typography>
+              <Typography
+                component="h1"
+                sx={{ fontWeight: 800, fontSize: { xs: 26, md: 32 } }}
+              >
+                Property Register
+              </Typography>
+            </Box>
+
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<LogoutIcon sx={{ fontSize: 16 }} />}
+              onClick={() => logout("")}
+              sx={{
+                color: "#fff",
+                borderColor: "rgba(255,255,255,0.3)",
+                borderRadius: 0,
+                px: 2,
+                py: 0.85,
+                textTransform: "none",
+                fontWeight: 600,
+                "&:hover": {
+                  borderColor: ACCENT,
+                  bgcolor: "rgba(185, 89, 47, 0.16)",
+                },
+              }}
+            >
+              Sign Out
+            </Button>
+          </Stack>
         </Container>
       </Box>
 
