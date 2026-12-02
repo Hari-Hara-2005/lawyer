@@ -34,7 +34,8 @@ import Navbar from "./Navbar";
 
 const RULE = "1px solid #e4ded7";
 
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const BASE_URL =
+  import.meta.env.VITE_API_URL || "https://lawyer-backend-xi.vercel.app/api";
 
 const axiosClient = axios.create({
   baseURL: BASE_URL,
@@ -215,7 +216,7 @@ const PropertyTableBlock = ({
     try {
       const data = await api.getAll();
       setRows(data);
-    } catch (err) {
+    } catch {
       setSnackbar({
         open: true,
         message: "Could not load data.",
@@ -227,6 +228,7 @@ const PropertyTableBlock = ({
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadRows();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -281,7 +283,7 @@ const PropertyTableBlock = ({
       }
       setDialogOpen(false);
       await loadRows();
-    } catch (err) {
+    } catch {
       setSnackbar({
         open: true,
         message: "Save failed. Please try again.",
@@ -303,7 +305,7 @@ const PropertyTableBlock = ({
       });
       setDeleteTarget(null);
       await loadRows();
-    } catch (err) {
+    } catch {
       setSnackbar({
         open: true,
         message: "Delete failed. Please try again.",
