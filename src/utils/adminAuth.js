@@ -39,13 +39,25 @@ export function clearAdminToken() {
   }
 }
 
+export function formatAuthError(err, fallback) {
+  const serverMessage = err?.response?.data?.message;
+  if (serverMessage) return serverMessage;
+  if (err?.code === "ECONNABORTED") {
+    return "Request timed out while contacting the server. Please try again.";
+  }
+  if (!err?.response) {
+    return "Unable to reach the authentication server. Please check your connection or backend status.";
+  }
+  return fallback;
+}
+
 export async function loginAdmin(email, password) {
   const { data } = await axios.post(
     `${API_BASE_URL}/auth/login`,
     { email, password },
     {
       headers: { "Content-Type": "application/json" },
-      timeout: 15000,
+      timeout: 45000,
     },
   );
   return data;
@@ -57,7 +69,43 @@ export async function verifyAdminSession(token) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    timeout: 15000,
+    timeout: 45000,
   });
+  return data;
+}
+
+export async function changeAdminPassword(token, currentPassword, newPassword) {
+  const { data } = await axios.post(
+    `${API_BASE_URL}/auth/change-password`,
+    { currentPassword, newPassword },
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      timeout: 45000,
+    },
+  );
+  return data;
+}
+
+export async function resetAdminPassword({
+  email,
+  recoveryKey,
+  currentPassword,
+  newPassword,
+}) {
+  const { data } = await axios.post(
+    `${API_BASE_URL}/auth/reset-password`,
+    {
+      email,
+      ...(recoveryKey ? { recoveryKey } : { currentPassword }),
+      newPassword,
+    },
+    {
+      headers: { "Content-Type": "application/json" },
+      timeout: 45000,
+    },
+  );
   return data;
 }

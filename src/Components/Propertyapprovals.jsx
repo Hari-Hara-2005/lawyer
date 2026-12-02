@@ -29,10 +29,16 @@ import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import LogoutIcon from "@mui/icons-material/Logout";
+import LockResetIcon from "@mui/icons-material/LockReset";
 import { ACCENT, ACCENT_HOVER } from "../Theme";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
-import { getAdminToken, useAdminAuth } from "../utils/adminAuth";
+import {
+  changeAdminPassword,
+  formatAuthError,
+  getAdminToken,
+  useAdminAuth,
+} from "../utils/adminAuth";
 
 const RULE = "1px solid #e4ded7";
 
@@ -42,7 +48,7 @@ const BASE_URL =
 const axiosClient = axios.create({
   baseURL: BASE_URL,
   headers: { "Content-Type": "application/json" },
-  timeout: 15000,
+  timeout: 30000,
 });
 
 axiosClient.interceptors.request.use((config) => {
@@ -617,6 +623,14 @@ const PropertyTableBlock = ({
 const PropertyApprovals = () => {
   const { adminUser, logout } = useAdminAuth();
 
+  const [pwdDialogOpen, setPwdDialogOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwdSaving, setPwdSaving] = useState(false);
+  const [pwdError, setPwdError] = useState("");
+  const [pwdToast, setPwdToast] = useState("");
+
   useEffect(() => {
     const interceptorId = axiosClient.interceptors.response.use(
       (response) => response,
@@ -633,6 +647,51 @@ const PropertyApprovals = () => {
       axiosClient.interceptors.response.eject(interceptorId);
     };
   }, [logout]);
+
+  const openPwdDialog = () => {
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setPwdError("");
+    setPwdDialogOpen(true);
+  };
+
+  const closePwdDialog = () => {
+    if (pwdSaving) return;
+    setPwdDialogOpen(false);
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setPwdError("");
+
+    if (!currentPassword || !newPassword) {
+      setPwdError("Please fill in your current and new password.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPwdError("New password must be at least 8 characters long.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwdError("New password and confirmation do not match.");
+      return;
+    }
+
+    setPwdSaving(true);
+    try {
+      const token = getAdminToken();
+      await changeAdminPassword(token, currentPassword, newPassword);
+      setPwdDialogOpen(false);
+      setPwdToast("Admin password updated successfully.");
+    } catch (err) {
+      setPwdError(
+        formatAuthError(err, "Could not update password. Please try again."),
+      );
+    } finally {
+      setPwdSaving(false);
+    }
+  };
 
   return (
     <Box sx={{ bgcolor: "#fff", minHeight: "100vh" }}>
@@ -664,27 +723,51 @@ const PropertyApprovals = () => {
               </Typography>
             </Box>
 
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<LogoutIcon sx={{ fontSize: 16 }} />}
-              onClick={() => logout("")}
-              sx={{
-                color: "#fff",
-                borderColor: "rgba(255,255,255,0.3)",
-                borderRadius: 0,
-                px: 2,
-                py: 0.85,
-                textTransform: "none",
-                fontWeight: 600,
-                "&:hover": {
-                  borderColor: ACCENT,
-                  bgcolor: "rgba(185, 89, 47, 0.16)",
-                },
-              }}
-            >
-              Sign Out
-            </Button>
+            <Stack direction="row" spacing={1.5}>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<LockResetIcon sx={{ fontSize: 16 }} />}
+                onClick={openPwdDialog}
+                sx={{
+                  color: "#fff",
+                  borderColor: "rgba(255,255,255,0.3)",
+                  borderRadius: 0,
+                  px: 2,
+                  py: 0.85,
+                  textTransform: "none",
+                  fontWeight: 600,
+                  "&:hover": {
+                    borderColor: ACCENT,
+                    bgcolor: "rgba(185, 89, 47, 0.16)",
+                  },
+                }}
+              >
+                Change Password
+              </Button>
+
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<LogoutIcon sx={{ fontSize: 16 }} />}
+                onClick={() => logout("")}
+                sx={{
+                  color: "#fff",
+                  borderColor: "rgba(255,255,255,0.3)",
+                  borderRadius: 0,
+                  px: 2,
+                  py: 0.85,
+                  textTransform: "none",
+                  fontWeight: 600,
+                  "&:hover": {
+                    borderColor: ACCENT,
+                    bgcolor: "rgba(185, 89, 47, 0.16)",
+                  },
+                }}
+              >
+                Sign Out
+              </Button>
+            </Stack>
           </Stack>
         </Container>
       </Box>
@@ -710,6 +793,97 @@ const PropertyApprovals = () => {
           statusFieldKey="availabilityStatus"
         />
       </Container>
+
+      {/* Change Password Dialog */}
+      <Dialog
+        open={pwdDialogOpen}
+        onClose={closePwdDialog}
+        maxWidth="xs"
+        fullWidth
+      >
+        <Box component="form" onSubmit={handlePasswordChange}>
+          <DialogTitle sx={{ fontWeight: 700 }}>
+            Change Admin Password
+          </DialogTitle>
+          <DialogContent dividers>
+            <Stack spacing={2.5} sx={{ pt: 0.5 }}>
+              {pwdError && (
+                <Alert severity="error" sx={{ borderRadius: 0 }}>
+                  {pwdError}
+                </Alert>
+              )}
+              <TextField
+                label="Current Password"
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+                fullWidth
+                autoFocus
+                disabled={pwdSaving}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: 0 } }}
+              />
+              <TextField
+                label="New Password (min 8 characters)"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                fullWidth
+                disabled={pwdSaving}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: 0 } }}
+              />
+              <TextField
+                label="Confirm New Password"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                fullWidth
+                disabled={pwdSaving}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: 0 } }}
+              />
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, py: 2 }}>
+            <Button
+              onClick={closePwdDialog}
+              disabled={pwdSaving}
+              sx={{ textTransform: "none", color: "#666" }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={pwdSaving}
+              disableElevation
+              sx={{
+                bgcolor: ACCENT,
+                borderRadius: 0,
+                px: 3,
+                textTransform: "none",
+                fontWeight: 600,
+                "&:hover": { bgcolor: ACCENT_HOVER },
+              }}
+            >
+              {pwdSaving ? "Updating…" : "Update Password"}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+
+      <Snackbar
+        open={Boolean(pwdToast)}
+        autoHideDuration={3500}
+        onClose={() => setPwdToast("")}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Alert severity="success" variant="filled" sx={{ borderRadius: 0 }}>
+          {pwdToast}
+        </Alert>
+      </Snackbar>
+
       <Footer />
     </Box>
   );
